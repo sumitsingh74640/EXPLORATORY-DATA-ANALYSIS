@@ -1,0 +1,14 @@
+# Architecture
+
+The pipeline is intentionally split into single-responsibility modules to make each stage independently testable and swappable.
+
+| Module      | Responsibility                            | Depends on            |
+| ----------- | ----------------------------------------- | --------------------- |
+| `loader`    | Read CSV, validate schema                 | pandas                |
+| `profiler`  | Per-column stats (pure function)          | pandas                |
+| `cleaner`   | Imputation + feature engineering          | pandas, numpy         |
+| `analyzer`  | Charts + statistical tests                | matplotlib, seaborn, scipy |
+| `reporter`  | Templated HTML + JSON output              | jinja2                |
+| `main`      | CLI orchestration                         | all of the above      |
+
+Data flows one direction only — no module reads from downstream siblings. This follows the single-responsibility principle and keeps side effects (file I/O) at the edges of the pipeline.

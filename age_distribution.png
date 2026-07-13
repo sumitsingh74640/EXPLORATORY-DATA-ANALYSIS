@@ -1,0 +1,28 @@
+# Methodology
+
+## 1. Data loading
+The `loader` module reads the raw CSV and validates that all 12 expected Titanic columns are present. A `SchemaError` is raised otherwise. This prevents silent downstream failures on malformed inputs.
+
+## 2. Profiling
+Before touching the data we snapshot dtypes, null counts, cardinality, and (for numeric columns) min/max/mean/std/skew. This snapshot is embedded in the final report so the reader sees the raw state.
+
+## 3. Cleaning
+- **Age (19.87% missing)** — median imputed *stratified by Pclass × Sex*. Class and sex correlate strongly with age, so a global median would bias the distribution.
+- **Embarked (0.22% missing)** — mode imputation (`S`).
+- **Cabin (77.10% missing)** — dropped. Sparse enough that imputation adds noise. We keep a `HasCabin` binary flag to retain the signal that a cabin was recorded.
+- **Fare** — median imputed if missing (relevant for the Kaggle test set).
+
+## 4. Feature engineering
+- `FamilySize = SibSp + Parch + 1`
+- `IsAlone = (FamilySize == 1)`
+- `Title` from `Name` (Mr, Mrs, Miss, Master, Rare)
+- `AgeBand` — [0-12, 12-18, 18-35, 35-60, 60+]
+- `FareBand` — quartile bins
+
+## 5. Statistical tests
+| Test          | Applied to                          | Why                                   |
+| ------------- | ----------------------------------- | ------------------------------------- |
+| Chi-square    | Sex, Pclass, Embarked vs Survived   | Independence of categorical variables |
+| Welch's t     | Age, Fare across survival groups    | Compare means with unequal variances  |
+
+Significance threshold: α = 0.05.
